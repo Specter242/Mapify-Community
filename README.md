@@ -1,80 +1,43 @@
-﻿[![Contributors][contributors-shield]][contributors-url]
-[![Forks][forks-shield]][forks-url]
-[![Stargazers][stars-shield]][stars-url]
-[![Issues][issues-shield]][issues-url]
-[![Apache 2.0 License][license-shield]][license-url]
+# Mapify Continued · Community fork
 
+Specter242 modified [Mapify Continued v2026.09.08](https://github.com/t0stiman/dv-mapify/tree/eae10bb6af83c87dbd42cfb9c59fddfdaf54afef)
+by t0stiman and contributors, based on [Mapify by Insprill and contributors](https://github.com/Insprill/dv-mapify).
+This independent source fork shares reusable changes for creating and
+loading custom maps in Derail Valley.
 
+The [change summary](CHANGES.md) describes the runtime, editor, and Core
+library. Highlights include sparse streaming grids, instanced vegetation,
+custom turnouts, map windows, and interactive switch books. The
+[upstream documentation](https://t0stiman.github.io/dv-mapify/) covers
+the basics of map creation.
 
+## Scope
 
-<!-- PROJECT LOGO -->
-<div align="center">
-  <h1>Mapify Continued</h1>
-  <p>
-    A <a href="https://store.steampowered.com/app/588030">Derail Valley</a> mod for creating and loading custom maps
-    <br />
-    <br />
-    <a href="https://github.com/t0stiman/dv-mapify/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/t0stiman/dv-mapify/issues">Request Feature</a>
-  </p>
-</div>
+This is a source preview for developers. It contains a selection of changes
+and standalone vegetation shaders. It does not reproduce a particular
+map's bundled runtime. No custom map, game installation, or external mod
+is included. The upstream maintainers do not distribute or support this fork.
 
+The fork retains the `Mapify` mod ID for serialized content. Do not install
+it alongside another Mapify build or replace a map's required version.
+Use a separate test installation and a fresh save for experiments.
 
+## Build and test
 
+With the .NET 10 SDK, run the engine-independent tests from the repository root.
 
-<!-- TABLE OF CONTENTS -->
-<details>
-  <summary>Table of Contents</summary>
-  <ol>
-    <li><a href="#about-the-project">About The Project</a></li>
-    <li><a href="#creating-maps">Documentation</a></li>
-    <li><a href="#license">License</a></li>
-  </ol>
-</details>
+```sh
+dotnet test tests/Mapify.Core.Tests -c Release
+```
 
+To compile the runtime and editor, install Derail Valley, Unity Mod
+Manager, and Unity 2019.4.40f1. Run `bash scripts/build.sh` with Python 3
+available. The script stages files locally and leaves installed mods alone.
+See the [build guide](docs/src/contributing/building.md) for paths and outputs.
 
+## Credits and license
 
-
-<!-- ABOUT THE PROJECT -->
-
-## About The Project
-
-Mapify Continued is a Derail Valley mod that allows people to create and load custom maps. It is based on [Insprill's Mapify mod](https://github.com/Insprill/dv-mapify).
-
-
-
-
-<!-- DOCUMENTATION -->
-
-## Documentation
-
-All information about installing the mod, creating maps and contributing to the project can be found in the [documentation](https://t0stiman.github.io/dv-mapify/).
-
-
-
-
-<!-- LICENSE -->
-
-## License
-
-Distributed under the Apache 2.0 license.  
-See [LICENSE][license-url] for more information.
-
-
-
-
-<!-- MARKDOWN LINKS & IMAGES -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-
-[contributors-shield]: https://img.shields.io/github/contributors/t0stiman/dv-mapify.svg?style=for-the-badge
-[contributors-url]: https://github.com/t0stiman/dv-mapify/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/t0stiman/dv-mapify.svg?style=for-the-badge
-[forks-url]: https://github.com/t0stiman/dv-mapify/network/members
-[stars-shield]: https://img.shields.io/github/stars/t0stiman/dv-mapify.svg?style=for-the-badge
-[stars-url]: https://github.com/t0stiman/dv-mapify/stargazers
-[issues-shield]: https://img.shields.io/github/issues/t0stiman/dv-mapify.svg?style=for-the-badge
-[issues-url]: https://github.com/t0stiman/dv-mapify/issues
-[license-shield]: https://img.shields.io/github/license/t0stiman/dv-mapify.svg?style=for-the-badge
-[license-url]: https://github.com/t0stiman/dv-mapify/blob/master/LICENSE
-[contributing-quickstart-url]: https://docs.github.com/en/get-started/quickstart/contributing-to-projects
+Keep the [Apache 2.0 license](LICENSE) and the change notices with the
+source. The [Unity terrain shaders](PackageBuilder/Assets/Mapify/Shaders/TerrainEngine/LICENSE.txt)
+have their own MIT notice. Upstream credits for Arkham Interactive's
+Bezier Curve Editor and Pomax's Bézier library remain in the source.

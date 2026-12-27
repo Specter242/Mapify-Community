@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -56,8 +57,19 @@ namespace Mapify.Patches
                 return true;
 
             BasicMapInfo basicMapInfo = ___saveGame.Data.GetBasicMapInfo();
-            if (Maps.AllMapNames.Contains(basicMapInfo.name))
+            string blocker;
+            if (!Maps.AllMapNames.Contains(basicMapInfo.name))
+                blocker = Locale.Get(Locale.LAUNCHER__SESSION_MAP_NOT_INSTALLED, basicMapInfo.name);
+            else if (basicMapInfo.IsDefault())
                 return true;
+            else
+            {
+                // Said here, before the load, rather than as a silent return to the main menu.
+                blocker = DetourIntegrity.LoadBlocker("before loading a map");
+                if (blocker == null)
+                    return true;
+                Mapify.LogError(blocker);
+            }
 
             PopupManager popupManager = null;
             __instance.FindPopupManager(ref popupManager);
@@ -71,7 +83,7 @@ namespace Mapify.Patches
             Popup okPopupPrefab = __instance.GetComponentInParent<InitialScreenController>().continueLoadNewController.career.okPopupPrefab;
 
             Popup popup = popupManager.ShowPopup(okPopupPrefab);
-            popup.labelTMPro.text = Locale.Get(Locale.LAUNCHER__SESSION_MAP_NOT_INSTALLED, basicMapInfo.name);
+            popup.labelTMPro.text = blocker;
             return false;
         }
     }

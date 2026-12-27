@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
@@ -44,7 +45,10 @@ namespace Mapify.Editor
                     obj.GetFirstComponentInChildren<LODGroup>()
                         .Cast<Component>()
                         .Concat(obj.GetFirstComponentInChildren<Renderer>())
-                        .Select(r => r.gameObject)
+                        // A scenery owner carries its subtree into the chunk with it.
+                        .Where(component => component.GetComponentInParent<ChunkVanillaScenery>() == null)
+                        .Concat(obj.GetComponentsInChildren<ChunkVanillaScenery>(true))
+                        .Select(component => component.gameObject)
                         .Distinct()
                 )
                 .Select(obj => new StreamingObject
@@ -63,45 +67,66 @@ namespace Mapify.Editor
 
             int numChunksX = Mathf.CeilToInt(mapInfo.worldSize / chunkSize);
             int numChunksZ = Mathf.CeilToInt(mapInfo.worldSize / chunkSize);
-            int chunkCount = numChunksX * numChunksZ;
 
-            var splittedScenes = CreateSplitScenes(numChunksX, numChunksZ, editorScene.name);
-            openedChunkScenes = new List<Scene>();
-
-            for (int chunkX = 0; chunkX < numChunksX; chunkX++)
+            // Only chunks that hold something get a scene. An empty chunk scene costs an
+            // asset import and a scene build at export (about 0.1 s each: 7 minutes for a
+            // 66 x 66 grid) and loads nothing in game; the runtime counts a chunk without a
+            // scene as loaded (StreamerSceneLoadedPatch). Objects outside the grid are
+            // dropped, as before.
+            foreach (var obj in streamingObjects)
             {
-                for (int chunkZ = 0; chunkZ < numChunksZ; chunkZ++)
-                {
-                    var chunkOneDimensionalIndex = chunkX * numChunksZ + chunkZ;
-
-                    Debug.Log($"Splitting scene ({chunkX}, {chunkZ})");
-                    EditorUtility.DisplayProgressBar("Mapify", $"Splitting streaming scene ({chunkX}, {chunkZ})", chunkOneDimensionalIndex / (float)chunkCount);
-
-                    // https://www.jetbrains.com/help/rider/AccessToModifiedClosure.html
-                    var x = chunkX;
-                    var z = chunkZ;
-                    var objectsInThisChunk = streamingObjects
-                        .Where(obj => obj.xChunk == x && obj.zChunk == z)
-                        .ToArray();
-
-                    // makes the export quicker
-                    if(!objectsInThisChunk.Any()) continue;
-
-                    var splitted = splittedScenes[chunkOneDimensionalIndex];
-                    Scene chunkScene = EditorSceneManager.OpenScene(splitted.path, OpenSceneMode.Additive);
-                    openedChunkScenes.Add(chunkScene);
-
-                    GameObject chunkRoot = new GameObject(splitted.name);
-                    SceneManager.MoveGameObjectToScene(chunkRoot, chunkScene);
-
-                    foreach (var streamObj in objectsInThisChunk)
-                    {
-                        Object.Instantiate(streamObj.baseGameObject, chunkRoot.transform, true);
-                    }
-                }
+                var scenery = obj.baseGameObject.GetComponent<ChunkVanillaScenery>();
+                if (scenery == null) continue;
+                string error = SceneryError(scenery, numChunksX, chunkSize);
+                if (error != null) throw new InvalidOperationException(error);
             }
 
-            EditorSceneManager.SaveScenes(openedChunkScenes.ToArray());
+            var occupied = streamingObjects
+                .Where(obj => obj.xChunk >= 0 && obj.xChunk < numChunksX && obj.zChunk >= 0 && obj.zChunk < numChunksZ)
+                .GroupBy(obj => new Vector2Int(obj.xChunk, obj.zChunk))
+                .OrderBy(group => group.Key.x).ThenBy(group => group.Key.y)
+                .ToArray();
+
+            var splittedScenes = CreateSplitScenes(occupied.Select(group => group.Key).ToArray(), editorScene.name);
+            openedChunkScenes = new List<Scene>();
+
+            for (int i = 0; i < occupied.Length; i++)
+            {
+                int chunkX = occupied[i].Key.x, chunkZ = occupied[i].Key.y;
+                Debug.Log($"Splitting scene ({chunkX}, {chunkZ})");
+                EditorUtility.DisplayProgressBar("Mapify", $"Splitting streaming scene ({chunkX}, {chunkZ})", i / (float)occupied.Length);
+
+                var splitted = splittedScenes[i];
+                Scene chunkScene = EditorSceneManager.OpenScene(splitted.path, OpenSceneMode.Additive);
+                openedChunkScenes.Add(chunkScene);
+
+                GameObject chunkRoot = new GameObject(splitted.name);
+                SceneManager.MoveGameObjectToScene(chunkRoot, chunkScene);
+
+                foreach (var streamObj in occupied[i])
+                {
+                    var copy = Object.Instantiate(streamObj.baseGameObject, chunkRoot.transform, true);
+                    if (copy.GetComponent<ChunkVanillaScenery>() != null)
+                    {
+                        copy.name = streamObj.baseGameObject.name;
+                        copy.SetActive(streamObj.baseGameObject.activeInHierarchy);
+                    }
+                    else
+                    {
+                        // An otherwise streamable ancestor may also contain a scenery owner.
+                        // The owner is exported separately to its own chunk.
+                        foreach (var scenery in copy.GetComponentsInChildren<ChunkVanillaScenery>(true))
+                            if (scenery != null)
+                                Object.DestroyImmediate(scenery.gameObject);
+                    }
+                }
+
+                // Objects cloned into an additive scene do not mark it dirty in batch mode.
+                EditorSceneManager.MarkSceneDirty(chunkScene);
+            }
+
+            if (!EditorSceneManager.SaveScenes(openedChunkScenes.ToArray()))
+                throw new IOException("Could not save the split streaming scenes.");
             EditorUtility.ClearProgressBar();
 
             return new SceneSplitData {
@@ -112,7 +137,37 @@ namespace Mapify.Editor
             };
         }
 
-        private static SplittedSceneInfo[] CreateSplitScenes(int numChunksX, int numChunksZ, string editorSceneName)
+        internal static string SceneryError(ChunkVanillaScenery scenery, int chunksPerAxis, int size)
+        {
+            if (size <= 0 || chunksPerAxis <= 0)
+                return "Streaming scenery requires a positive map and chunk size.";
+            if (scenery.transform.parent != null
+                && scenery.transform.parent.GetComponentsInParent<ChunkVanillaScenery>(true).Length != 0)
+                return $"Streaming scenery {scenery.name} is nested under another scenery batch.";
+
+            var origin = scenery.transform.position;
+            int x = Mathf.FloorToInt(origin.x / size), z = Mathf.FloorToInt(origin.z / size);
+            if (x < 0 || x >= chunksPerAxis || z < 0 || z >= chunksPerAxis)
+                return $"Streaming scenery {scenery.name} is outside the map's chunk grid.";
+            foreach (var placement in scenery.placements ?? Array.Empty<ChunkVanillaScenery.Placement>())
+            {
+                var pos = scenery.transform.TransformPoint(placement.localPosition);
+                if (!Finite(pos.x) || !Finite(pos.y) || !Finite(pos.z)
+                    || Mathf.FloorToInt(pos.x / size) != x || Mathf.FloorToInt(pos.z / size) != z)
+                    return $"Streaming scenery {scenery.name} has a placement outside its own chunk.";
+                if (!ChunkVanillaScenery.IsNativeScenery(placement.asset))
+                    return $"Streaming scenery {scenery.name} uses unsupported asset {placement.asset}.";
+                Vector3 scale = placement.localScale;
+                if (!Finite(scale.x) || !Finite(scale.y) || !Finite(scale.z) || scale.x == 0 || scale.y == 0 || scale.z == 0
+                    || !(Mathf.Abs(Quaternion.Dot(placement.localRotation, placement.localRotation) - 1f) < .001f))
+                    return $"Streaming scenery {scenery.name} has an invalid placement scale or rotation.";
+            }
+            return null;
+        }
+
+        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+        private static SplittedSceneInfo[] CreateSplitScenes(Vector2Int[] chunks, string editorSceneName)
         {
             EditorUtility.DisplayProgressBar("Mapify", "Creating split streaming scene", 0.0f);
 
@@ -123,36 +178,32 @@ namespace Mapify.Editor
             }
             Directory.CreateDirectory(saveDir);
 
-            var chunkCount = numChunksX * numChunksZ;
-            var splittedScenes = new SplittedSceneInfo[chunkCount];
+            var splittedScenes = new SplittedSceneInfo[chunks.Length];
             string firstScenePath = "";
 
-            for (int chunkX = 0; chunkX < numChunksX; chunkX++)
+            for (int i = 0; i < chunks.Length; i++)
             {
-                for (int chunkZ = 0; chunkZ < numChunksZ; chunkZ++)
+                int chunkX = chunks[i].x, chunkZ = chunks[i].y;
+                EditorUtility.DisplayProgressBar("Mapify", $"Creating split streaming scene ({chunkX}, {chunkZ})", i / (float)chunks.Length);
+
+                string sceneName = $"{editorSceneName}__x{chunkX}_z{chunkZ}";
+                string scenePath = $"{saveDir}/{sceneName}.unity";
+
+                if (i == 0)
                 {
-                    var chunkOneDimensionalIndex = chunkX * numChunksZ + chunkZ;
-                    EditorUtility.DisplayProgressBar("Mapify", $"Creating split streaming scene ({chunkX}, {chunkZ})", chunkOneDimensionalIndex / (float)chunkCount);
-
-                    string sceneName = $"{editorSceneName}__x{chunkX}_z{chunkZ}";
-                    string scenePath = $"{saveDir}/{sceneName}.unity";
-
-                    if (chunkX == 0 && chunkZ == 0)
-                    {
-                        CreateEmptyScene(scenePath);
-                        firstScenePath = scenePath;
-                    }
-                    else
-                    {
-                        File.Copy(firstScenePath, scenePath);
-                    }
-
-                    splittedScenes[chunkOneDimensionalIndex] = new SplittedSceneInfo
-                    {
-                        path = scenePath,
-                        name = sceneName
-                    };
+                    CreateEmptyScene(scenePath);
+                    firstScenePath = scenePath;
                 }
+                else
+                {
+                    File.Copy(firstScenePath, scenePath);
+                }
+
+                splittedScenes[i] = new SplittedSceneInfo
+                {
+                    path = scenePath,
+                    name = sceneName
+                };
             }
 
             AssetDatabase.Refresh();
@@ -173,6 +224,7 @@ namespace Mapify.Editor
             {
                 EditorSceneManager.CloseScene(scene, true);
             }
+            openedChunkScenes.Clear();
 
             const string saveDir = Scenes.STREAMING_DIR;
             if (deleteScenes && Directory.Exists(saveDir))

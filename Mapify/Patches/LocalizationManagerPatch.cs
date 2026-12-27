@@ -1,3 +1,5 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using System;
 using HarmonyLib;
 using I2.Loc;
 
@@ -11,7 +13,9 @@ namespace Mapify.Patches
     {
         private static bool Prefix(ref string __result, string Term)
         {
-            if (!Term.StartsWith(Locale.PREFIX))
+            // Every UI label passes through here; an unset term must not throw, and
+            // a key prefix needs no culture-sensitive comparison.
+            if (Term == null || !Term.StartsWith(Locale.PREFIX, StringComparison.Ordinal))
                 return true;
 
             __result = Locale.Get(Term);

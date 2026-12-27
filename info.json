@@ -1,10 +1,10 @@
 {
   "Id": "Mapify",
-  "Version": "2026.09.08",
-  "DisplayName": "Mapify Continued",
+  "Version": "2026.09.08.0",
+  "DisplayName": "Mapify Continued (modified by Specter242)",
   "Author": "Insprill & contributors",
   "EntryMethod": "Mapify.Mapify.Load",
   "ManagerVersion": "0.27.13",
   "HomePage": "https://github.com/t0stiman/dv-mapify",
-  "Repository": "https://raw.githubusercontent.com/t0stiman/dv-mapify/master/repository.json"
+  "Repository": ""
 }

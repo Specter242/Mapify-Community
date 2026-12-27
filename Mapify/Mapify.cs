@@ -1,4 +1,5 @@
-﻿using System;
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using System;
 using HarmonyLib;
 using Mapify.Map;
 using UnityModManagerNet;
@@ -19,6 +20,7 @@ namespace Mapify
             Settings = UnityModManager.ModSettings.Load<Settings>(ModEntry);
             ModEntry.OnGUI = entry => Settings.Draw(entry);
             ModEntry.OnSaveGUI = entry => Settings.Save(entry);
+            ModEntry.OnUpdate = (_, _) => Utils.DetourIntegrity.Tick();
 
             try
             {
@@ -28,6 +30,7 @@ namespace Mapify
                 }
                 Maps.Init();
                 Patch();
+                Patches.MonoBehaviourDisablerPatch.Install();
             }
             catch (Exception ex)
             {

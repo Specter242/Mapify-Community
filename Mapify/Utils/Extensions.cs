@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,6 +9,7 @@ using DV.JObjectExtstensions;
 using DV.PointSet;
 using DV.ThingTypes;
 using HarmonyLib;
+using Mapify.Core;
 using Mapify.Editor;
 using Mapify.Editor.Utils;
 using Mapify.Map;
@@ -245,108 +247,63 @@ namespace Mapify.Utils
             }
         }
 
-        public static void ConnectInToClosestJunctionOrBranch(this RailTrack track)
+        public static void ConnectInToClosestJunctionOrBranch(this RailTrack track) => ConnectToClosestJunctionOrBranch(track, true);
+
+        public static void ConnectOutToClosestJunctionOrBranch(this RailTrack track) => ConnectToClosestJunctionOrBranch(track, false);
+
+        /// <summary>
+        ///     Connects one end of <paramref name="track"/> to the nearest junction or track end,
+        ///     by the rules in <see cref="TrackEndConnection"/>.
+        /// </summary>
+        private static void ConnectToClosestJunctionOrBranch(RailTrack track, bool first)
         {
+            string end = first ? "IN" : "OUT";
             if (Mapify.Settings.VerboseLogging)
             {
-                Mapify.LogDebug($"{nameof(ConnectInToClosestJunctionOrBranch)} '{track.gameObject.GetPath()}'");
+                Mapify.LogDebug($"connecting {end} of '{track.gameObject.GetPath()}'");
             }
 
-            var pointPosition = track.curve[0].position;
+            var pointPosition = first ? track.curve[0].position : track.curve.Last().position;
             var closestJunction = track.FindClosestJunction(pointPosition, Track.SNAP_RANGE);
             var closestBranch = track.FindClosestBranch(pointPosition, Track.SNAP_RANGE);
 
-            if (closestBranch is null && closestJunction is null)
-            {
-                return;
-            }
+            TrackEndAction action = TrackEndConnection.Decide(
+                track.GetEndAtJunction(first),
+                closestJunction != null,
+                closestBranch != null,
+                closestJunction != null && closestBranch != null &&
+                closestJunction.outBranches.Any(outBranch => outBranch.track == closestBranch.track),
+                closestJunction != null ? Vector3.SqrMagnitude(pointPosition - closestJunction.position) : float.PositiveInfinity,
+                closestBranch != null ? Vector3.SqrMagnitude(pointPosition - closestBranch.GetBezierPoint().position) : float.PositiveInfinity);
 
-            bool junctionIsClosest;
-            if (closestJunction is null)
+            switch (action)
             {
-                junctionIsClosest = false;
-            }
-            else if (closestBranch is null)
-            {
-                junctionIsClosest = true;
-            }
-            else if (closestJunction.outBranches.Any(outBranch => outBranch.track == closestBranch.track))
-            {
-                // connect to the switch, not the track in the switch
-                junctionIsClosest = true;
-            }
-            else
-            {
-                junctionIsClosest = Vector3.SqrMagnitude(pointPosition - closestJunction.position) <
-                                    Vector3.SqrMagnitude(pointPosition - closestBranch.GetBezierPoint().position);
-            }
-
-            if (junctionIsClosest)
-            {
-                if (Mapify.Settings.VerboseLogging)
-                {
-                    Mapify.LogDebug($"connecting IN to junction '{closestJunction.gameObject.GetPath()}'");
-                }
-
-                track.ConnectInToClosestJunction();
-            }
-            else
-            {
-                Mapify.LogDebug($"connecting IN to a branch");
-                track.ConnectInToClosestBranch();
+                case TrackEndAction.ConnectToJunction:
+                    if (Mapify.Settings.VerboseLogging)
+                    {
+                        Mapify.LogDebug($"connecting {end} to junction '{closestJunction.gameObject.GetPath()}'");
+                    }
+                    if (first) track.ConnectInToClosestJunction();
+                    else track.ConnectOutToClosestJunction();
+                    break;
+                case TrackEndAction.ConnectToBranch:
+                    if (Mapify.Settings.VerboseLogging)
+                    {
+                        Mapify.LogDebug($"connecting {end} to a branch");
+                    }
+                    if (first) track.ConnectInToClosestBranch();
+                    else track.ConnectOutToClosestBranch();
+                    break;
             }
         }
 
-        public static void ConnectOutToClosestJunctionOrBranch(this RailTrack track)
+        /// <summary>What the IN (<paramref name="first"/>) or OUT end of <paramref name="track"/> holds at a junction.</summary>
+        public static EndAtJunction GetEndAtJunction(this RailTrack track, bool first)
         {
-            if (Mapify.Settings.VerboseLogging)
-            {
-                Mapify.LogDebug($"{nameof(ConnectOutToClosestJunctionOrBranch)} '{track.gameObject.GetPath()}'");
-            }
-
-            var pointPosition = track.curve.Last().position;
-            var closestJunction = track.FindClosestJunction(pointPosition, Track.SNAP_RANGE);
-            var closestBranch = track.FindClosestBranch(pointPosition, Track.SNAP_RANGE);
-
-            if (closestBranch is null && closestJunction is null)
-            {
-                return;
-            }
-
-            bool junctionIsClosest;
-            if (closestJunction is null)
-            {
-                junctionIsClosest = false;
-            }
-            else if (closestBranch is null)
-            {
-                junctionIsClosest = true;
-            }
-            else if (closestJunction.outBranches.Any(outBranch => outBranch.track == closestBranch.track))
-            {
-                // connect to the switch, not the track in the switch
-                junctionIsClosest = true;
-            }
-            else
-            {
-                junctionIsClosest = Vector3.SqrMagnitude(pointPosition - closestJunction.position) <
-                                    Vector3.SqrMagnitude(pointPosition - closestBranch.GetBezierPoint().position);
-            }
-
-            if (junctionIsClosest)
-            {
-                if (Mapify.Settings.VerboseLogging)
-                {
-                    Mapify.LogDebug($"connecting OUT to junction '{closestJunction.gameObject.GetPath()}'");
-                }
-
-                track.ConnectOutToClosestJunction();
-            }
-            else
-            {
-                Mapify.LogDebug($"connecting OUT to a branch");
-                track.ConnectOutToClosestBranch();
-            }
+            Junction junction = first ? track.inJunction : track.outJunction;
+            if (junction == null)
+                return EndAtJunction.None;
+            return junction.HasOutBranch(new Junction.Branch(track, first)) ? EndAtJunction.Leg : EndAtJunction.Approach;
         }
 
         public static BasicMapInfo GetBasicMapInfo(this SaveGameManager saveGameManager)

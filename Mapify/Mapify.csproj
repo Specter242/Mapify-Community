@@ -1,4 +1,5 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<!-- Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md. -->
+<Project Sdk="Microsoft.NET.Sdk">
     <Import Project="../UserProperties.props" Condition="Exists('../UserProperties.props')" />
     <PropertyGroup>
         <TargetFramework>net48</TargetFramework>
@@ -9,6 +10,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../MapifyEditor/MapifyEditor.csproj" />
+        <ProjectReference Include="../Mapify.Core/Mapify.Core.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -27,6 +29,7 @@
         <Reference Include="CommandTerminal" />
         <Reference Include="DV.BuildInfo" />
         <Reference Include="DV.Common" />
+        <Reference Include="DV.CharacterController" />
         <Reference Include="DV.DistantTerrain" />
         <Reference Include="DV.Interaction" />
         <Reference Include="DV.Inventory" />
@@ -34,9 +37,12 @@
         <Reference Include="DV.LayeredAudio" />
         <Reference Include="DV.MeshX" />
         <Reference Include="DV.PointSet" />
+        <Reference Include="DV.Preferences" />
         <Reference Include="DV.SignPlacer" />
         <Reference Include="DV.SignPlacer.Utils" />
+        <Reference Include="DV.Simulation" />
         <Reference Include="DV.TerrainSystem" />
+        <Reference Include="DV.TimeBasedEvents" />
         <Reference Include="DV.TerrainTools" />
         <Reference Include="DV.ThingTypes" />
         <Reference Include="DV.RailTrack" />
@@ -50,7 +56,9 @@
     <!-- Mod Loader -->
     <ItemGroup>
         <PackageReference Include="Krafs.Publicizer" Version="2.2.1" />
-        <PackageReference Include="UnityModManager" Version="0.27.2" />
+        <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+        <Reference Include="UnityModManager" HintPath="$(DvModManagerDir)/UnityModManager.dll" />
+        <Reference Include="0Harmony" HintPath="$(DvModManagerDir)/0Harmony.dll" />
     </ItemGroup>
 
     <!-- Third-party -->
@@ -60,6 +68,7 @@
         <Reference Include="I2.Localization" />
         <Reference Include="net.smkd.vector3d" />
         <Reference Include="Newtonsoft.Json" />
+        <Reference Include="Rewired_Core" />
         <Reference Include="sc.posteffects.runtime" />
         <Reference Include="WorldStreamer" />
     </ItemGroup>
@@ -87,8 +96,6 @@
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
         <!-- Copy to build folder -->
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="../build/runtime" />
-
-        <!-- Copy to game install folder -->
-        <Copy Condition="Exists('$(DvInstallDir)')" SourceFiles="$(TargetPath)" DestinationFolder="$(DvInstallDir)/Mods/Mapify" />
+        <Copy SourceFiles="$(TargetDir)Mapify.Core.dll" DestinationFolder="../build/runtime" />
     </Target>
 </Project>

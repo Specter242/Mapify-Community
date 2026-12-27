@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 namespace Mapify.Editor
 {
     public enum VanillaAsset
@@ -218,7 +219,22 @@ namespace Mapify.Editor
         StoreItemItemContainerRegistrator = 215,
 
         // build 99.7
-        StoreItemGooglyEye = 216
+        StoreItemGooglyEye = 216,
+
+        #endregion
+
+        #region NativeScenery
+
+        CliffPiece02 = 300,
+        CliffOverpaint01 = 301,
+        CliffOverpaint02 = 302,
+        Rock02 = 310,
+        Rock03 = 311,
+        DeadLog01 = 320,
+        Stump01 = 321,
+        MapleBush01 = 322,
+        WoodLogFence10 = 330,
+        HayBale = 331
 
         #endregion
     }

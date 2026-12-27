@@ -1,4 +1,5 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<!-- Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md. -->
+<Project Sdk="Microsoft.NET.Sdk">
     <Import Project="../UserProperties.props" Condition="Exists('../UserProperties.props')" />
     <PropertyGroup>
         <TargetFramework>netstandard2.0</TargetFramework>
@@ -21,6 +22,19 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- Engine-independent tree LOD math, tested in Mapify.Core.Tests. -->
+        <Compile Include="../Mapify.Core/TreeLod.cs" Link="Vegetation/TreeLod.cs" />
+        <!-- Engine-independent grass placement math, tested in Mapify.Core.Tests. -->
+        <Compile Include="../Mapify.Core/GrassPlacement.cs" Link="Vegetation/GrassPlacement.cs" />
+        <!-- Engine-independent turnout layout, tested in Mapify.Core.Tests. -->
+        <Compile Include="../Mapify.Core/TurnoutLayout.cs" Link="Trackage/TurnoutLayout.cs" />
+        <!-- Engine-independent American switch stand geometry, tested in Mapify.Core.Tests. -->
+        <Compile Include="../Mapify.Core/SwitchStandLayout.cs" Link="Trackage/SwitchStandLayout.cs" />
+        <!-- Engine-independent map window rules, for the MapInfo validator; tested in Mapify.Core.Tests. -->
+        <Compile Include="../Mapify.Core/MapWindowRules.cs" Link="Procedural/MapWindowRules.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
         <Reference Include="BezierCurves" />
         <Reference Include="UnityEngine" />
         <Reference Include="UnityEngine.AssetBundleModule" />
@@ -34,9 +48,6 @@
     </ItemGroup>
 
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-        <!-- Build the runtime version, without any UnityEditor references. This is super sketchy, but I couldn't find a better way to do it. -->
-        <Exec Condition="'$(IsEditor)' == 'true'" Command="dotnet build -c $(Configuration) -p:IsEditor='false'" />
-
         <!-- Copy to build folder -->
         <Copy Condition="'$(IsEditor)' == 'true'" SourceFiles="$(TargetPath)" DestinationFolder="../build/editor" />
         <Copy Condition="'$(IsEditor)' != 'true'" SourceFiles="$(TargetPath)" DestinationFolder="../build/runtime" />
@@ -44,11 +55,5 @@
         <!-- Copy to package build and test map -->
         <Copy Condition="'$(IsEditor)' == 'true'" SourceFiles="$(TargetPath)" DestinationFolder="$(PackageBuilderDir);" />
         <Copy Condition="'$(IsEditor)' == 'true' And Exists('$(TestMapDir)')" SourceFiles="$(TargetPath)" DestinationFolder="$(TestMapDir)" />
-
-        <!-- Copy to game install folder -->
-        <Copy Condition="Exists('$(DvInstallDir)') And '$(IsEditor)' != 'true'" SourceFiles="../info.json;$(TargetPath);../LICENSE;../locale.csv" DestinationFolder="$(DvInstallDir)/Mods/Mapify" />
-
-        <!-- Update package version number -->
-        <Exec Condition="'$(IsEditor)' == 'true'" Command="pwsh -Command &quot;((Get-Content -Raw -Path '../info.json' | ConvertFrom-Json).Version | Set-Content -NoNewline -Encoding utf8NoBOM -Path '../PackageBuilder/Assets/Mapify/version.txt')&quot;" />
     </Target>
 </Project>

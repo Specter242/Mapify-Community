@@ -1,4 +1,5 @@
-﻿using System;
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Mapify.Editor.Utils;
@@ -10,6 +11,10 @@ namespace Mapify.Editor
     [ExecuteInEditMode] // this is necessary for snapping to work
     public abstract class SwitchBase: MonoBehaviour
     {
+        [Tooltip("The switch stand drawn in game: Derail Valley's own, or an American harp stand or ground throw " +
+                 "(procedural meshes, thrown with the same lever and remote interactions)")]
+        public SwitchStandStyle standStyle = SwitchStandStyle.Vanilla;
+
         public abstract Track[] GetTracks();
 
         public abstract BezierPoint GetJointPoint();

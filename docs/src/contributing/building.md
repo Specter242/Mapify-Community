@@ -1,84 +1,40 @@
-# Building The Project
+# Building the community fork
 
-## Project Setup
+Specter242 updated these instructions for the community build.
 
-## Dependencies
+## Core tests
 
-To build Mapify, you'll need to have some dependencies installed.
+Install the .NET 10 SDK. From the repository root, run the tests with
+`dotnet test tests/Mapify.Core.Tests -c Release`. NuGet restores the test
+dependencies. The tests run without a game or Unity installation.
 
-- [.NET 7][dotnet-download]
-- [PowerShell][powershell-download]
+## Runtime and editor
 
-If you're running windows, ensure you have Powershell **7** installed.
-If you're on Linux, you should be able to download it from your package manager.
+Use Bash, Python 3 and the .NET 10 SDK. Install Derail Valley with
+Unity Mod Manager and the Unity 2019.4.40f1 editor. The build reads the
+managed assemblies directly from those installations.
 
+Run `bash scripts/build.sh` from the repository root. The default paths
+are `$HOME/.local/share/Steam/steamapps/common/Derail Valley` and
+`$HOME/Unity/Hub/Editor/2019.4.40f1/Editor`. To override both, pass
+the directory containing the game executable and the directory containing
+the Unity editor executable.
 
-### Reference Directories
-
-To ensure MSBuild and your IDE can find Derail Valley / Unity classes, and to avoid having to copy DLLs around,
-you'll need to create a [`Directory.Build.targets`][directory-build-targets-docs] file to specify your reference paths.
-This file should be created in the root of the project, next to the `LICENSE` file.
-
-You can use the examples below as templates depending on your operating system.
-
-- `DvInstallDir` is the directory where Derail Valley is installed (Where `DerailValley.exe` is located).
-- `UnityInstallDir` is the directory where Unity is installed (Where `Unity.exe` or `Unity` is located).
-
-<details>
-<summary>Windows</summary>
-
-Here's an example file for Windows you can use as a template.
-Replace the provided paths with the paths to your Derail Valley installation directory.
-Make sure to include the semicolons between each of the paths, but not after the last one!
-Note that shortcuts like `%ProgramFiles%` *cannot* be used.
-```xml
-<Project>
-    <PropertyGroup>
-        <DvInstallDir>C:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvInstallDir>
-        <UnityInstallDir>C:\Program Files\Unity\Hub\Editor\2019.4.40f1\Editor</UnityInstallDir>
-        <ReferencePath>
-            $(DvInstallDir)\DerailValley_Data\Managed\;
-            $(DvInstallDir)\DerailValley_Data\Managed\UnityModManager\;
-            $(UnityInstallDir)\Data\Managed\
-        </ReferencePath>
-        <AssemblySearchPaths>$(AssemblySearchPaths);$(ReferencePath);</AssemblySearchPaths>
-    </PropertyGroup>
-</Project>
+```sh
+bash scripts/build.sh \
+  "-p:DvInstallDir=/path/to/Derail Valley" \
+  "-p:UnityInstallDir=/path/to/2019.4.40f1/Editor"
 ```
-</details>
 
-<details>
-<summary>Linux</summary>
+The script compiles the authoring assemblies with `UNITY_EDITOR` defined,
+then builds the runtime without that symbol.
 
-Here's an example file for Linux you can use as a template.
-Replace the provided paths with the paths to your Derail Valley installation directory.
-Make sure to include the semicolons between each of the paths, but not after the last one!
-```xml
-<Project>
-    <PropertyGroup>
-        <DvInstallDir>/home/username/.local/share/Steam/steamapps/common/Derail Valley</DvInstallDir>
-        <UnityInstallDir>/home/username/.local/share/UnityHub/Editor/2019.4.40f1/Editor</UnityInstallDir>
-        <ReferencePath>
-            $(DvInstallDir)/DerailValley_Data/Managed/;
-            $(DvInstallDir)/DerailValley_Data/Managed/UnityModManager/;
-            $(UnityInstallDir)/Data/Managed/
-        </ReferencePath>
-        <AssemblySearchPaths>$(AssemblySearchPaths);$(ReferencePath);</AssemblySearchPaths>
-    </PropertyGroup>
-</Project>
-```
-</details>
+| Location | Contents |
+| --- | --- |
+| `build/runtime/` | Mapify, MapifyEditor and Mapify.Core DLLs, metadata, locale, license and change summary |
+| `build/editor/` | Editor build of MapifyEditor.dll |
+| `PackageBuilder/Assets/Mapify/Scripts/` | Editor build of MapifyEditor.dll and BezierCurves.dll for the Unity project |
 
-
-## Packaging
-
-To package a build for distribution, you can run the `package.ps1` PowerShell script in the root of the project.
-If no parameters are supplied, it will create a `.zip` file ready for distribution in the `dist` directory.
-
-- **Linux:** `pwsh ./package.ps1`
-- **Windows:** `powershell -executionpolicy bypass .\package.ps1`
-
-
-[dotnet-download]: https://dotnet.microsoft.com/en-us/download
-[powershell-download]: https://github.com/PowerShell/PowerShell#get-powershell
-[directory-build-targets-docs]: https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory?view=vs-2022#directorybuildprops-and-directorybuildtargets
+The two MapifyEditor DLLs have different dependencies. Keep each in its
+own output. Building does not start Unity, export a creation package,
+install a mod, or launch the game.

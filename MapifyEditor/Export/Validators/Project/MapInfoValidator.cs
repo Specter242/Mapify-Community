@@ -1,4 +1,5 @@
-﻿#if UNITY_EDITOR
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+#if UNITY_EDITOR
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -66,6 +67,21 @@ namespace MapifyEditor.Export.Validators.Project
                 {
                     yield return Result.Warning($"MapInfo: '{nameof(MapInfo.fixedMapImage)}' should be square or it will be stretched. Current dimensions: {mapInfo.fixedMapImage.width}x{mapInfo.fixedMapImage.height}", mapInfo);
                 }
+            }
+
+            // Map window (Mapify.Core.MapWindow): only an image can show part of the world.
+            if (mapInfo.mapWindowSize != 0 || mapInfo.mapWindowOrigin != Vector2.zero)
+            {
+                if (terrains.Length > 0)
+                {
+                    foreach (string problem in Mapify.Core.MapWindowRules.Problems(mapInfo.mapWindowOrigin.x, mapInfo.mapWindowOrigin.y,
+                                 mapInfo.mapWindowSize, terrains.CalculateWorldSize()))
+                        yield return Result.Error($"MapInfo: {problem}", mapInfo);
+                }
+                if (Mapify.Core.MapWindowRules.IsSet(mapInfo.mapWindowSize) && !mapInfo.useFixedMapImage)
+                    yield return Result.Error($"MapInfo: a map window ('{nameof(MapInfo.mapWindowSize)}' above 0) needs '{nameof(MapInfo.useFixedMapImage)}': the map rendered from the terrain shows the whole world", mapInfo);
+                if (!Mapify.Core.MapWindowRules.IsSet(mapInfo.mapWindowSize) && mapInfo.mapWindowSize == 0)
+                    yield return Result.Warning($"MapInfo: '{nameof(MapInfo.mapWindowOrigin)}' is ignored while '{nameof(MapInfo.mapWindowSize)}' is 0 (the whole world)", mapInfo);
             }
 
             // required mods

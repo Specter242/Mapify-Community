@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <DvInstallDir Condition="'$(DvInstallDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Derail Valley</DvInstallDir>
+    <UnityInstallDir Condition="'$(UnityInstallDir)' == ''">$(HOME)/Unity/Hub/Editor/2019.4.40f1/Editor</UnityInstallDir>
+    <DvManagedDir>$(DvInstallDir)/DerailValley_Data/Managed</DvManagedDir>
+    <DvModManagerDir>$(DvManagedDir)/UnityModManager</DvModManagerDir>
+    <ReferencePath>$(DvManagedDir);$(DvModManagerDir);$(UnityInstallDir)/Data/Managed;$(UnityInstallDir)/Data/Managed/UnityEngine;$(ReferencePath)</ReferencePath>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/Mapify/</PathMap>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <!-- Game/editor dependencies are provided by the installation, never shipped. -->
+    <Reference><Private>false</Private></Reference>
+  </ItemDefinitionGroup>
+  <!-- Append after the SDK has established framework and HintPath search paths. -->
+  <Target Name="AddMapifyReferencePaths" BeforeTargets="ResolveAssemblyReferences">
+    <PropertyGroup>
+      <AssemblySearchPaths>$(AssemblySearchPaths);$(ReferencePath)</AssemblySearchPaths>
+    </PropertyGroup>
+  </Target>
+</Project>

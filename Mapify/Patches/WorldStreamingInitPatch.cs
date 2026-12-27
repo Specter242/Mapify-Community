@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using System.Collections;
 using AwesomeTechnologies.VegetationSystem;
 using DV.TerrainSystem;
 using HarmonyLib;
@@ -28,6 +29,7 @@ namespace Mapify.Patches
             BasicMapInfo basicMapInfo = saveGameManager.GetBasicMapInfo();
             if (basicMapInfo.IsDefault())
                 return true;
+            NativeSceneryCopier.Capture(__instance.vegetationStudioPrefab, __instance.transform);
             SetFakeVegetationStudioPrefab(__instance);
             __instance.StartCoroutine(WaitForLoadingScreen(basicMapInfo));
             return false;
@@ -45,6 +47,10 @@ namespace Mapify.Patches
         private static IEnumerator WaitForLoadingScreen(BasicMapInfo basicMapInfo)
         {
             WorldStreamingInit wsi = WorldStreamingInit.Instance;
+            // One frame on, the session scene's Start methods have run: stop the calendar's
+            // five-second wait for a weather that arrives only after harvesting.
+            yield return null;
+            SessionCalendars.Pause();
             yield return new WaitUntil(() => CanLoad);
             wsi.StartCoroutine(MapLifeCycle.LoadMap(basicMapInfo));
             yield return new WaitUntil(() => CanInitialize);

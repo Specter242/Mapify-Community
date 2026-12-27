@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using System.Collections.Generic;
 using DV;
 using Mapify.Editor;
@@ -31,8 +32,12 @@ namespace Mapify.SceneInitializers.Vanilla.Railway
                         continue;
                     case "TurntableControlPanel":
                         yield return (VanillaAsset.TurntableControlPanel, child);
-                        // The control panel loses this reference for whatever reason, so we have to copy it too.
-                        yield return (VanillaAsset.TurntableRotateLayered, child.GetComponent<TurntableController>().turntableRotateLayered.gameObject);
+                        // The panel references a shared LayeredAudio prefab asset, not a scene
+                        // object. AssetCopier registers a copy and leaves the asset unchanged.
+                        // A missing reference is reported instead of aborting the harvest.
+                        TurntableController controller = child.GetComponent<TurntableController>();
+                        LayeredAudio rotateSound = controller != null ? controller.turntableRotateLayered : null;
+                        yield return (VanillaAsset.TurntableRotateLayered, rotateSound != null ? rotateSound.gameObject : null);
                         continue;
                     case "term-buffer":
                         yield return (VanillaAsset.BufferStopModel, child.transform.FindChildByName("model").gameObject);

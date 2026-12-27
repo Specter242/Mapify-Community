@@ -1,5 +1,7 @@
-﻿using HarmonyLib;
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using HarmonyLib;
 using Mapify.Map;
+using Mapify.Core;
 using UnityEngine;
 
 namespace Mapify.Patches;
@@ -12,16 +14,15 @@ public static class PlayerManager_IsPlayerPositionValid_Patch
 {
     private static bool Prefix(Vector3 playerPosition, ref bool __result)
     {
+        if (!WorldBounds.IsFinite(playerPosition.x, playerPosition.y, playerPosition.z))
+        {
+            __result = false;
+            return false;
+        }
         if (Maps.IsDefaultMap) return true;
 
-        var margin = 0.5;
-        __result = !(
-            playerPosition.x > LevelInfo.WorldSize.x + margin
-            || playerPosition.x < -margin
-            || playerPosition.z > LevelInfo.WorldSize.z + margin
-            || playerPosition.z < -margin
-            || playerPosition.y > (double) LevelInfo.WorldSize.y
-            || playerPosition.y < -50); // <-- this is the only difference with the original
+        __result = WorldBounds.Contains(playerPosition.x, playerPosition.y, playerPosition.z,
+            LevelInfo.WorldSize.x, LevelInfo.WorldSize.y, LevelInfo.WorldSize.z);
         return false;
     }
 }

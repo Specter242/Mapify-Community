@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,16 +14,32 @@ namespace Mapify.SceneInitializers.Vanilla.GameContent
     {
         public const int START_IDX = short.MaxValue;
         private static int nextIdx = START_IDX;
+        public static void Reset() => nextIdx = START_IDX;
+        private static readonly HashSet<string> stockServiceRoots = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "[JobLogicController]", "[GlobalPostProcessing]", "[ItemBuoyancyEnabler]",
+            "[WeatherDV]", "[UnderwaterPostProcessing]"
+        };
 
         protected override IEnumerator<(VanillaAsset, GameObject)> ToSave(GameObject gameObject)
         {
             string name = gameObject.name;
 
-            if (name.StartsWith("[") && name.EndsWith("]") && name != WorldStreamingInit.ORIGIN_SHIFT_CONTENT)
+            // Brackets are also used by mods for transient caches. Only copy
+            // Build 99's serialized service roots, never an arbitrary mod cache.
+            if (stockServiceRoots.Contains(name))
             {
                 VanillaAsset idx = (VanillaAsset)nextIdx++;
                 Mapify.LogDebug($"Saved Vanilla Asset {idx} ({name})");
                 yield return (idx, gameObject);
+            }
+            else
+            {
+                // This service is not auto-created, and its root need not use
+                // the bracketed naming convention for generic game services.
+                var timeEvents = gameObject.GetComponentInChildren<WorldTimeBasedEvents>(true);
+                if (timeEvents != null)
+                    yield return ((VanillaAsset)nextIdx++, timeEvents.gameObject);
             }
 
             if (name != WorldStreamingInit.ORIGIN_SHIFT_CONTENT)

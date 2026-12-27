@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
@@ -115,9 +116,19 @@ namespace Mapify.Editor
                 EditorUtility.RevealInFinder(exportFolderPath);
         }
 
-        private static bool Export(string rootExportDir, bool uncompressed)
+        /// <summary>Export without UI prompts. The map output directory must be empty.</summary>
+        public static bool ExportToDirectory(string rootExportDir, bool uncompressed = false)
+        {
+            if (string.IsNullOrWhiteSpace(rootExportDir))
+                throw new ArgumentException("An export directory is required", nameof(rootExportDir));
+            return Export(rootExportDir, uncompressed, false);
+        }
+
+        private static bool Export(string rootExportDir, bool uncompressed, bool allowPrompt = true)
         {
             MapInfo mapInfo = EditorAssets.FindAsset<MapInfo>();
+            if (mapInfo == null)
+                throw new InvalidOperationException("The project has no MapInfo asset");
             mapInfo.mapifyVersion = File.ReadLines(Names.MAPIFY_VERSION_FILE).First().Trim();
 
             string mapExportDir = Path.Combine(rootExportDir, mapInfo.name);
@@ -126,6 +137,8 @@ namespace Mapify.Editor
 
             if (mapExportDirInfo.Exists && (mapExportDirInfo.GetFiles().Length > 0 || mapExportDirInfo.GetDirectories().Length > 0))
             {
+                if (!allowPrompt)
+                    throw new InvalidOperationException($"Map export directory is not empty: {mapExportDir}");
                 int result = EditorUtility.DisplayDialogComplex("Clear Folder",
                     "The map's export directory isn't empty. " +
                     "If you've exported this map before, you may skip this to improve export speed. " +
@@ -146,18 +159,23 @@ namespace Mapify.Editor
 
             mapExportDirInfo.Create();
 
-            BuildUpdater.Update();
-
-            AssetBundleBuild[] builds = CreateBuilds();
-
-            bool success = BuildPipeline.BuildAssetBundles(
-                mapExportDir,
-                builds,
-                uncompressed ? BuildAssetBundleOptions.UncompressedAssetBundle : BuildAssetBundleOptions.None,
-                BuildTarget.StandaloneWindows64
-            );
-
-            BuildUpdater.Cleanup();
+            bool success;
+            try
+            {
+                BuildUpdater.Update();
+                AssetBundleBuild[] builds = CreateBuilds();
+                success = BuildPipeline.BuildAssetBundles(
+                    mapExportDir,
+                    builds,
+                    uncompressed ? BuildAssetBundleOptions.UncompressedAssetBundle : BuildAssetBundleOptions.ChunkBasedCompression,
+                    BuildTarget.StandaloneWindows64
+                );
+            }
+            finally
+            {
+                BuildUpdater.Cleanup();
+                EditorUtility.ClearProgressBar();
+            }
 
             string mapInfoPath = Path.Combine(mapExportDir, Names.MAP_INFO_FILE);
             string modInfoPath = Path.Combine(rootExportDir, Names.MOD_INFO_FILE);

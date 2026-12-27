@@ -1,0 +1,31 @@
+The 14 .shader files in this folder are Unity 2019.4.40f1's own built-in
+shader source, unmodified, from builtin_shaders-2019.4.40f1.zip
+(https://download.unity3d.com/download_unity/ffc62b691db5/builtin_shaders-2019.4.40f1.zip,
+SHA256 575a464609dd81e28e28aad23e930d7ad68457825de22b4c244aa65fdbf4b71d).
+
+They are the shaders every TerrainData references when it is built into an
+asset bundle (its preload and detail shaders). Unity resolves those by name
+and prefers a project shader of the same name over the built-in one, so with
+these copies in the project every terraindata_N bundle references the one
+copy Mapify puts in the assets_N bundles instead of embedding its own 0.7 MB
+of shaders. Unity's license for this source follows.
+
+-------------------------------------------------------------------------------
+Copyright (c) 2016 Unity Technologies
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

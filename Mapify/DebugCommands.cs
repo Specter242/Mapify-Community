@@ -1,7 +1,9 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using System;
 using CommandTerminal;
 using DV;
 using DV.InventorySystem;
+using DV.Interaction.Inputs;
 using DV.ThingTypes;
 using DV.ThingTypes.TransitionHelpers;
 using DV.Utils;
@@ -15,6 +17,39 @@ namespace Mapify
     public static class DebugCommands
     {
         private static WeatherEditorGUI weatherEditorGui;
+
+        [RegisterCommand("mapify.status", Help = "Prints map loading and player controller state", MinArgCount = 0, MaxArgCount = 0)]
+        private static void Status(CommandArg[] args)
+        {
+            Debug.Log($"Mapify status: harvest={Patches.MonoBehaviourDisablerPatch.IsActive}, " +
+                $"loaded={WorldStreamingInit.IsLoaded}, loadingScreen={LoadingScreenManager.IsLoading}, timeScale={Time.timeScale}, " +
+                $"player={PlayerManager.PlayerTransform?.position}, originShift={WorldMover.currentMove}");
+            foreach (var controller in Object.FindObjectsOfType<CustomFirstPersonController>())
+            {
+                Debug.Log($"Mapify controller: {controller.name}, enabled={controller.enabled}, " +
+                    $"providerLoaded={controller.provider?.IsGameLoaded}, position={controller.transform.position}, " +
+                    $"repositioning={controller.isRepositioning}, locomotion={controller.Locomotion.speed}, " +
+                    $"input={InputManager.NewPlayer.GetAxis2D(InputManager.Actions.MoveHorizontal, InputManager.Actions.MoveVertical)}");
+                if (PlayerGround.TryFindTerrain(controller.transform.position, out Vector3 ground))
+                    Debug.Log($"Mapify ground: {ground}");
+            }
+            foreach (var trees in Object.FindObjectsOfType<Components.TerrainTreeRendering>())
+                Debug.Log($"Mapify trees: {trees.Status()}");
+            foreach (var grass in Object.FindObjectsOfType<Components.TerrainGrassRendering>())
+                Debug.Log($"Mapify grass: {grass.Status()}");
+        }
+
+        [RegisterCommand("mapify.detours", Help = "Checks every Harmony-patched method for a broken detour and rebuilds broken ones", MinArgCount = 0, MaxArgCount = 0)]
+        private static void Detours(CommandArg[] args)
+        {
+            if (!DetourIntegrity.IsSupported)
+            {
+                Debug.Log("Mapify detour check: only supported on 64-bit Windows players");
+                return;
+            }
+            int broken = DetourIntegrity.CheckAll("console");
+            Debug.Log($"Mapify detour check: {broken} broken detours found (see the Mapify log for details)");
+        }
 
         public static void SetWeatherEditorGUI(WeatherEditorGUI gui)
         {

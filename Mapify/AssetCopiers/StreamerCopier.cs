@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using System.Collections.Generic;
 using System.Linq;
 using Mapify.Editor;
@@ -8,6 +9,44 @@ namespace Mapify.SceneInitializers.Vanilla.Streaming
 {
     public class StreamerCopier : AssetCopier
     {
+        private static readonly VanillaAsset[] RequiredAssets =
+        {
+            VanillaAsset.TurntablePit,
+            VanillaAsset.TurntableControlShed,
+            VanillaAsset.WoodLogFence10,
+            VanillaAsset.HayBale,
+            VanillaAsset.StoreMesh,
+            VanillaAsset.BallastLodMaterial,
+        };
+
+        // Vanilla Far__* tiles known to hold every template in RequiredAssets.
+        // MapLifeCycle probes these first so harvesting stops after 4 scenes instead of scanning
+        // hundreds of empty tiles; every remaining Far__* tile stays in the list as a fallback.
+        internal static readonly HashSet<string> PreferredHarvestScenes = new HashSet<string>
+        {
+            "Far__x1_z1",   // BallastLodMaterial
+            "Far__x1_z5",   // StoreMesh
+            "Far__x1_z13",  // TurntablePit, TurntableControlShed
+            "Far__x5_z6",   // HayBale, WoodLogFence10
+        };
+
+        internal static bool AllAssetsHarvested()
+        {
+            for (int i = 0; i < RequiredAssets.Length; i++)
+                if (!HasTemplate(RequiredAssets[i]))
+                    return false;
+            return true;
+        }
+
+        private static GameObject SceneryRoot(MeshFilter filter)
+        {
+            // Donor roots are inactive during harvest. Include them when finding the LOD group.
+            for (Transform node = filter.transform; node != null; node = node.parent)
+                if (node.GetComponent<LODGroup>() != null)
+                    return node.gameObject;
+            return filter.gameObject;
+        }
+
         protected override IEnumerator<(VanillaAsset, GameObject)> ToSave(GameObject gameObject)
         {
             foreach (MeshFilter filter in gameObject.GetComponentsInChildren<MeshFilter>(true))
@@ -46,6 +85,12 @@ namespace Mapify.SceneInitializers.Vanilla.Streaming
                         yield return (VanillaAsset.TurntableControlShed, shedCopy);
                         break;
                     }
+                    case "WoodLogFence_x10_LOD0":
+                        yield return (VanillaAsset.WoodLogFence10, SceneryRoot(filter));
+                        break;
+                    case "HayBale_LOD0":
+                        yield return (VanillaAsset.HayBale, SceneryRoot(filter));
+                        break;
                     case "ItemShop":
                         yield return (VanillaAsset.StoreMesh, filter.transform.parent.gameObject);
                         break;

@@ -1,4 +1,5 @@
-﻿#if UNITY_EDITOR
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -95,8 +96,10 @@ namespace Mapify.Editor.StateUpdaters
             BuildUpdater[] arr = Assembly.GetAssembly(typeof(BuildUpdater))
                 .GetTypes()
                 .Where(t => t.IsSubclassOf(typeof(BuildUpdater)) && t != typeof(BuildUpdater))
-                // TerrainSceneUpdater needs to be run before StreamingUpdater because it needs mapInfo.worldSize
-                .OrderBy(t => t != typeof(TerrainSceneUpdater))
+                // Streaming consumes worldSize, which TerrainMapInfoUpdater
+                // computes. Reflection enumeration order is not a dependency.
+                .OrderBy(t => t == typeof(TerrainMapInfoUpdater) ? 0 : t == typeof(TerrainSceneUpdater) ? 1 : 2)
+                .ThenBy(t => t.FullName, StringComparer.Ordinal)
                 .Select(t =>
                 {
                     ConstructorInfo constructor = t.GetConstructor(Type.EmptyTypes);

@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using UnityEngine;
 
 namespace Mapify.Utils
@@ -10,47 +11,46 @@ namespace Mapify.Utils
         public readonly Texture2D texture;
         private readonly int textureWidth;
         private readonly int textureHeight;
-        private readonly Color[] pixelBuffer;
+        private readonly Color32[] pixelBuffer;
 
         public TextureDrawer(Texture2D texture)
         {
             this.texture = texture;
             textureWidth = texture.width;
             textureHeight = texture.height;
-            pixelBuffer = texture.GetPixels();
+            pixelBuffer = texture.GetPixels32();
         }
 
         public void DrawLineOnTexture(Vector2 startPoint, Vector2 endPoint, float lineWidth, Color lineColor)
         {
+            Color32 color32 = lineColor;
             Vector2 direction = endPoint - startPoint;
             float distance = direction.magnitude;
-            direction.Normalize();
+            if (distance > 1e-5f)
+                direction /= distance;
 
+            int halfSize = Mathf.CeilToInt(lineWidth / 2f);
             for (int i = 0; i < distance; i++)
             {
-                Vector2 point = startPoint + direction * i;
-                DrawPixelOnBuffer(point, lineWidth, lineColor);
-            }
-        }
-
-        private void DrawPixelOnBuffer(Vector2 point, float size, Color color)
-        {
-            int halfSize = Mathf.CeilToInt(size / 2f);
-            for (int x = -halfSize; x <= halfSize; x++)
-            for (int y = -halfSize; y <= halfSize; y++)
-            {
-                int pixelX = Mathf.RoundToInt(point.x + x);
-                int pixelY = Mathf.RoundToInt(point.y + y);
-
-                if (pixelX >= 0 && pixelX < textureWidth && pixelY >= 0 && pixelY < textureHeight)
-                    pixelBuffer[pixelY * textureWidth + pixelX] = color;
+                int cx = Mathf.RoundToInt(startPoint.x + direction.x * i);
+                int cy = Mathf.RoundToInt(startPoint.y + direction.y * i);
+                int x0 = Mathf.Max(0, cx - halfSize);
+                int x1 = Mathf.Min(textureWidth - 1, cx + halfSize);
+                int y0 = Mathf.Max(0, cy - halfSize);
+                int y1 = Mathf.Min(textureHeight - 1, cy + halfSize);
+                for (int y = y0; y <= y1; y++)
+                {
+                    int row = y * textureWidth;
+                    for (int x = x0; x <= x1; x++)
+                        pixelBuffer[row + x] = color32;
+                }
             }
         }
 
         public void Apply()
         {
-            texture.SetPixels(pixelBuffer);
-            texture.Apply();
+            texture.SetPixels32(pixelBuffer);
+            texture.Apply(true, true);
         }
     }
 }

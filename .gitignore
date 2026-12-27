@@ -294,3 +294,6 @@ DerailValley/
 
 # docs generated files
 docs/book
+
+# Modified by Specter242 to keep local build paths out of source control.
+/UserProperties.props

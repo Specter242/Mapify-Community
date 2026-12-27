@@ -1,7 +1,11 @@
-﻿using System;
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using System;
 using DV.Shops;
+using DV.VFX;
+using System.Linq;
 using DV.WeatherSystem;
 using Mapify.Editor;
+using Mapify.Map;
 using Mapify.SceneInitializers.Vanilla.GameContent;
 using UnityEngine;
 
@@ -12,12 +16,29 @@ namespace Mapify.SceneInitializers.GameContent
     {
         public override void Run()
         {
-            foreach (VanillaAsset vanillaAsset in AssetCopier.InstantiatableAssets)
+            // Weather must be awake before the shadow provider reads its manager.
+            var clones = AssetCopier.InstantiatableAssets.Where(asset => (int)asset >= GameContentCopier.START_IDX)
+                .Select(asset => AssetCopier.Instantiate(asset, false, false))
+                .OrderBy(clone => clone.GetComponentInChildren<WeatherDriver>(true) != null ? -1 :
+                    clone.GetComponentInChildren<NGSS_ProviderDV>(true) != null ? 1 : 0).ToArray();
+
+            // [WeatherDV] holds both CeilingDetection and the rain particles that clamp to it, and
+            // activating the copy wakes the particles first: each found no instance, logged
+            // "Missing CeilingDetection!" and removed itself, so rain fell through roofs. The stock
+            // scene load wakes the detector first; register it before anything wakes.
+            foreach (CeilingDetection ceiling in clones.SelectMany(clone => clone.GetComponentsInChildren<CeilingDetection>(true)))
+                ceiling.CheckInstance();
+
+            foreach (GameObject gameObject in clones)
             {
-                if ((int)vanillaAsset < GameContentCopier.START_IDX)
-                    continue;
-                GameObject gameObject = AssetCopier.Instantiate(vanillaAsset, false, false);
-                Mapify.LogDebug($"Instantiated Vanilla Asset {vanillaAsset} ({gameObject.name})");
+                Mapify.LogDebug($"Activating copied service ({gameObject.name})");
+
+                foreach (var events in gameObject.GetComponentsInChildren<WorldTimeBasedEvents>(true))
+                {
+                    if (events.provider == null || !events.provider.transform.IsChildOf(gameObject.transform))
+                        events.provider = events.gameObject.GetComponent<WorldTimeBasedEventProviderDV>() ??
+                            events.gameObject.AddComponent<WorldTimeBasedEventProviderDV>();
+                }
 
                 WeatherEditorGUI weatherEditorGui = gameObject.GetComponentInChildren<WeatherEditorGUI>();
                 if (weatherEditorGui != null)
@@ -31,6 +52,9 @@ namespace Mapify.SceneInitializers.GameContent
 
                 gameObject.SetActive(true);
             }
+
+            // The session scene's calendar provider was stopped while the stock scenes were harvested.
+            SessionCalendars.Resume();
 
             // I'm not sure where vanilla creates this because it doesn't have auto create enabled, nor is it in any of the four main scenes, or created in code.
             new GameObject("[YardTracksOrganizer]").AddComponent<YardTracksOrganizer>();

@@ -1,3 +1,4 @@
+// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -41,11 +42,21 @@ namespace Mapify.Editor
         [Tooltip("The closest distance, in meters, the player can get to the edges of the map.")]
         public float worldBoundaryMargin = 5.0f;
 
+        [Header("Railway Signs")]
+        [Tooltip("Generate the yard track ID boards beside station tracks. Does not change track names or jobs.")]
+        public bool generateYardTrackSigns = true;
+
         [Header("Procedural Maps")]
         [Tooltip("Use an image as map instead of rendering the terrain on the map")]
         public bool useFixedMapImage = false;
         [Tooltip("If useFixedMapImage is true, this image will be the map")]
         public Texture2D fixedMapImage = null;
+        [Tooltip("The south-west corner (x east, y north) of the square of the world the map image shows, in meters. Used when mapWindowSize is above zero.")]
+        public Vector2 mapWindowOrigin = Vector2.zero;
+        [Tooltip("The side of the square of the world the map image shows, in meters, or 0 for the whole world. " +
+                 "With a window the fixed map image covers only that square, and the game's markers, the tracks and the station names are drawn over it. Needs useFixedMapImage.")]
+        [Min(0)]
+        public float mapWindowSize = 0;
         [Tooltip("How large tracks should be on the map")]
         public float trackWidth = 5;
         [Tooltip("The color of tracks on the map")]

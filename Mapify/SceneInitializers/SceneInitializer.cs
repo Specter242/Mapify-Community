@@ -1,4 +1,5 @@
-﻿using System;
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -21,8 +22,15 @@ namespace Mapify.SceneInitializers
 
         public virtual void Run()
         {
+            var sw = new System.Diagnostics.Stopwatch();
             foreach (SceneSetup setup in CreateSetups())
+            {
+                sw.Restart();
                 setup.Run();
+                sw.Stop();
+                if (sw.Elapsed.TotalMilliseconds >= 100.0)
+                    Mapify.LogDebug($"SceneSetup {setup.GetType().Name}: {sw.Elapsed.TotalSeconds:F2}s");
+            }
             if (!vanilla)
                 new GameObject(nameof(SingletonInstanceFinder)).AddComponent<SingletonInstanceFinder>();
         }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿// Modified by Specter242 for the Mapify Continued community fork. See CHANGES.md.
+using System;
 using System.Linq;
 using UnityEngine;
 
@@ -38,6 +39,10 @@ namespace Mapify.Editor
 
         [Tooltip("Which side of the switch the stand will appear on")]
         public StandSide standSide;
+
+        [Tooltip("For two branches: draw switch points that move, closure rails, a frog, guard rails and switch ties " +
+                 "from the branch geometry, instead of the branches' plain overlapping rails")]
+        public bool proceduralTurnout = true;
 
         [Tooltip("Tracks in the switch, from left to right")]
         [SerializeField]
